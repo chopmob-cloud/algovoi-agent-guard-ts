@@ -195,3 +195,11 @@ this port is byte-conformant with that reference.
 ## License
 
 Apache-2.0.
+
+## Related
+
+<!-- related:begin -->
+- [`algovoi-agent-guard`](https://github.com/chopmob-cloud/algovoi-agent-guard): the Python reference this port is byte-conformant with
+- [`algovoi-agent-trust-bench`](https://github.com/chopmob-cloud/algovoi-agent-trust-bench): the open adversarial x402 security test suite
+- [`algovoi-secure-hub`](https://github.com/chopmob-cloud/algovoi-secure-hub): the self-hosted security and trust hub
+<!-- related:end -->
