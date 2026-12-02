@@ -1,6 +1,6 @@
 # AlgoVoi Agent Guard (TypeScript)
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE) [![algovoi-agent-guard](https://img.shields.io/badge/algovoi--agent--guard-8A2BE2)](https://github.com/chopmob-cloud/algovoi-agent-guard) [![algovoi-fabric](https://img.shields.io/badge/algovoi--fabric-8A2BE2)](https://github.com/chopmob-cloud/algovoi-fabric) [![algovoi-secure-hub](https://img.shields.io/badge/algovoi--secure--hub-8A2BE2)](https://github.com/chopmob-cloud/algovoi-secure-hub)
+[![npm](https://img.shields.io/npm/v/algovoi-agent-guard?label=npm)](https://www.npmjs.com/package/algovoi-agent-guard) [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE) [![algovoi-agent-guard](https://img.shields.io/badge/algovoi--agent--guard-8A2BE2)](https://github.com/chopmob-cloud/algovoi-agent-guard) [![algovoi-fabric](https://img.shields.io/badge/algovoi--fabric-8A2BE2)](https://github.com/chopmob-cloud/algovoi-fabric) [![algovoi-secure-hub](https://img.shields.io/badge/algovoi--secure--hub-8A2BE2)](https://github.com/chopmob-cloud/algovoi-secure-hub)
 
 **The budget your agent can't raise.**
 
