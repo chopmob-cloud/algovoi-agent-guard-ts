@@ -121,11 +121,11 @@ the same expected hashes.
 ## Tests
 
 ```bash
-npm test                 # build + node --test (39 tests)
+npm test                 # build + node --test (41 tests)
 node tools/bench.mjs     # measured benchmarks -> bench.json
 ```
 
-39 tests: 11 frozen-vector conformance, 8 cross-language interop, 20 guard
+41 tests: 11 frozen-vector conformance, 8 cross-language interop, 22 guard
 enforcement / tamper / JCS-edge / BigInt matrix. The Python↔TS interop is
 additionally verified in reverse by the Python reference (8 checks).
 
@@ -169,7 +169,10 @@ and a comparison chart in [`docs/evidence/EVIDENCE.md`](docs/evidence/EVIDENCE.m
 - **No production adoption is claimed.** This is a runnable reference, not a
   deployed service.
 - Replay is exact-`charge_id`: an agent can mint id variants to dodge replay, but
-  every charge still counts against the period cap, so total spend stays bounded.
+  every charge still counts against the period cap, so total spend stays bounded. The
+  budget period bucket is taken from the guard's own decision clock (`issued_at`), not
+  from the intent's `at` field, so a caller cannot move a charge into a fresh period
+  by shifting its timestamp.
 - **Amounts** are integers in minor units. `BigInt` is accepted up to
   `Number.MAX_SAFE_INTEGER` (2^53-1); beyond it the ledger refuses fail-closed,
   because JavaScript JSON cannot round-trip a larger integer exactly. The Python

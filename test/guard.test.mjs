@@ -82,6 +82,48 @@ test("period cap: cumulative spend cannot exceed cap", () => {
   } finally { s.cleanup(); }
 });
 
+test("period cap: shifted intent.at cannot escape the guard-clock bucket", () => {
+  const s = setup({ cap: "1000", maxPerCharge: "600" });
+  try {
+    const i1 = intentFor(s, "p1", 600);
+    assert.equal(s.g.decide(i1, approve(s.allow, i1, FIXED_PRIV, EXPIRES)).verdict, "ALLOW");
+    const i2 = intentFor(s, "p2", 400);
+    assert.equal(s.g.decide(i2, approve(s.allow, i2, FIXED_PRIV, EXPIRES)).verdict, "ALLOW");
+    const i3 = makeIntent({
+      chargeId: "p3", mandateRef: s.env.mandate_ref, payee: "merchant-a",
+      amount: 600, asset: "USDC", at: parse("2026-12-01T00:00:01Z"), scope: null,
+    });
+    const r3 = s.g.decide(i3, approve(s.allow, i3, FIXED_PRIV, EXPIRES));
+    assert.equal(r3.verdict, "DENY");
+    assert.ok(r3.reasons.includes("policy: period_cap"));
+    assert.equal(s.led.entries.length, 2);
+  } finally { s.cleanup(); }
+});
+
+test("period cap: a future-stamped charge lands in the guard-clock bucket", () => {
+  const s = setup({ cap: "1000", maxPerCharge: "600" });
+  try {
+    const i1 = makeIntent({
+      chargeId: "f1", mandateRef: s.env.mandate_ref, payee: "merchant-a",
+      amount: 600, asset: "USDC", at: parse("2027-01-01T00:00:01Z"), scope: null,
+    });
+    const r1 = s.g.decide(i1, approve(s.allow, i1, FIXED_PRIV, EXPIRES));
+    assert.equal(r1.verdict, "ALLOW");
+    const i2 = makeIntent({
+      chargeId: "f2", mandateRef: s.env.mandate_ref, payee: "merchant-a",
+      amount: 600, asset: "USDC", at: parse("2027-02-01T00:00:01Z"), scope: null,
+    });
+    const r2 = s.g.decide(i2, approve(s.allow, i2, FIXED_PRIV, EXPIRES));
+    assert.equal(r2.verdict, "DENY");
+    assert.ok(r2.reasons.includes("policy: period_cap"));
+    const entry = s.led.entries[0];
+    assert.equal(entry.period_key, "2026-11");
+    assert.equal(entry.ts, "2026-11-24T03:00:00Z");
+    const [ok, reasons] = verifyDecision(s.env, r1, s.led.snapshot());
+    assert.equal(ok, true, reasons.join("; "));
+  } finally { s.cleanup(); }
+});
+
 test("replay: same charge_id refused after commit", () => {
   const s = setup();
   try {

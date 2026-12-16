@@ -145,7 +145,8 @@ export function evaluate(
     const amount = BigInt(intent.amount);
     if (envelope.max_per_charge !== null && amount > BigInt(envelope.max_per_charge as string))
       reasons.push("policy: per_charge_cap");
-    const pk = periodKey(envelope.period as string, intent.at);
+    // Budget bucket from the guard clock; caller-supplied intent.at cannot move it.
+    const pk = periodKey(envelope.period as string, iso(now));
     let total = 0n;
     for (const e of entries) {
       if (e.period_key === pk && !(committed && e.charge_id === intent.charge_id))
@@ -233,7 +234,7 @@ export class Guard {
           payee: intent.payee,
           period: this.envelope.period as string,
           guardrailRef: ev.allow_ref,
-          ts: intent.at,
+          ts: iso(now),
         });
       } catch (exc) {
         // Fail-closed: ANY commit fault (LedgerError or unexpected) is a final
