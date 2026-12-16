@@ -11,12 +11,14 @@
  * the same human key.
  */
 import * as keys from "./keys.js";
-import { canonicalise } from "./jcs.js";
+import { canonicalise, ref } from "./jcs.js";
 import { L1Error, mandateRef } from "./l1.js";
 import { iso, parse } from "./time.js";
 
 export const ENVELOPE_TYPE = "algovoi_mandate_envelope";
 export const ENVELOPE_VERSION = "1";
+export const AUTHORITY_TYPE = "algovoi_authority";
+export const AUTHORITY_VERSION = "1";
 export const DECIMAL_RE = /^[1-9][0-9]*$/;
 export const REQUIRED = [
   "type", "version", "payer", "cap", "period", "revocation_state",
@@ -39,6 +41,15 @@ export function mandateBody(m: Mandate): Record<string, unknown> {
   return rest;
 }
 
+/** Stable join key for a delegation; no revocation input, so it survives revocation. */
+export function authorityRef(issuer: unknown, delegatee: unknown): string {
+  if (typeof issuer !== "string" || !issuer)
+    throw new MandateError("issuer must be a non-empty string");
+  if (typeof delegatee !== "string" || !delegatee)
+    throw new MandateError("delegatee must be a non-empty string");
+  return ref({ type: AUTHORITY_TYPE, version: AUTHORITY_VERSION, issuer, delegatee });
+}
+
 export function issueMandate(opts: {
   payer: string;
   cap: string;
@@ -49,6 +60,8 @@ export function issueMandate(opts: {
   maxPerCharge?: string | null;
   ttlSecs?: number;
   now?: Date;
+  issuer?: string;
+  delegatee?: string;
 }): Mandate {
   const { payer, cap, humanPriv } = opts;
   const period = opts.period ?? "monthly";
@@ -88,6 +101,16 @@ export function issueMandate(opts: {
     issued_at: iso(now),
     expires_at: iso(new Date(now.getTime() + ttlSecs * 1000)),
   };
+  if (opts.issuer !== undefined || opts.delegatee !== undefined) {
+    if (opts.issuer === undefined || opts.delegatee === undefined)
+      throw new MandateError("issuer and delegatee must be supplied together or not at all");
+    if (typeof opts.issuer !== "string" || !opts.issuer)
+      throw new MandateError("issuer must be a non-empty string");
+    if (typeof opts.delegatee !== "string" || !opts.delegatee)
+      throw new MandateError("delegatee must be a non-empty string");
+    body.issuer = opts.issuer;
+    body.delegatee = opts.delegatee;
+  }
   body.sig = keys.sign(humanPriv, canonicalise(mandateBody(body)));
   return body;
 }

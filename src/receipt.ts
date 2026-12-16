@@ -40,6 +40,8 @@ export function bindSettlement(
     asset: intent.asset,
     payee: intent.payee,
   };
+  if (decisionReceipt.authority_ref !== undefined)
+    body.authority_ref = decisionReceipt.authority_ref;
   body.settlement_receipt_ref = ref(body);
   return body;
 }

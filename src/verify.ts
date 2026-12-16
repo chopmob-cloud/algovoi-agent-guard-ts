@@ -9,6 +9,7 @@
  * exactly the decision it claims.
  */
 import { evaluate, policyBoundRef, type Envelope } from "./guard.js";
+import { authorityRef, MandateError } from "./mandate.js";
 import { JcsError, ref } from "./jcs.js";
 import { L1Error, VERDICTS, guardrailRef } from "./l1.js";
 import { verifyChain, type Entry } from "./ledger.js";
@@ -55,6 +56,16 @@ export function verifyDecision(
     if (exc instanceof L1Error || exc instanceof JcsError)
       reasons.push(`ref: cannot recompute decision refs: ${exc.message}`);
     else throw exc;
+  }
+  if ("authority_ref" in r) {
+    try {
+      if (r.authority_ref !== authorityRef(envelope.issuer, envelope.delegatee))
+        reasons.push("ref: authority_ref does not recompute from the envelope");
+    } catch (exc) {
+      if (exc instanceof MandateError)
+        reasons.push(`ref: cannot recompute authority_ref: ${exc.message}`);
+      else throw exc;
+    }
   }
   let entries: Entry[] = [];
   if (ledgerSnapshot !== null && ledgerSnapshot !== undefined) {
@@ -104,7 +115,7 @@ export function verifySettlement(
   }
   if (s.decision_receipt_ref !== decisionReceipt.receipt_ref)
     reasons.push("ref: settlement bound to a different decision");
-  for (const f of ["mandate_ref", "guardrail_ref"]) {
+  for (const f of ["mandate_ref", "guardrail_ref", "authority_ref"]) {
     if (s[f] !== decisionReceipt[f]) reasons.push(`ref: settlement ${f} mismatch`);
   }
   const i = (decisionReceipt.intent as Record<string, unknown>) ?? {};

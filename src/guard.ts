@@ -12,6 +12,7 @@
  */
 import * as intentMod from "./intent.js";
 import * as mandate from "./mandate.js";
+import { authorityRef } from "./mandate.js";
 import { JcsError, canonicalise, ref } from "./jcs.js";
 import { REF_RE, guardrailRef } from "./l1.js";
 import { Ledger, LedgerError, periodKey, type Entry } from "./ledger.js";
@@ -184,6 +185,7 @@ export class Guard {
   readonly humanPub: string;
   mandateRef_: string;
   policyRef: string;
+  authorityRef_: string | null;
   readonly agentRef: string;
   readonly ledger: Ledger;
   private _now: () => Date;
@@ -197,6 +199,7 @@ export class Guard {
     this.humanPub = envelope.human_pub as string; // PINNED: never read from input
     this.mandateRef_ = envelope.mandate_ref as string;
     this.policyRef = policyBoundRef(envelope);
+    this.authorityRef_ = envelope.issuer !== undefined ? authorityRef(envelope.issuer, envelope.delegatee) : null;
     this.agentRef = agentRef;
     this.ledger = ledger;
     this._now = nowFn ?? (() => new Date());
@@ -215,6 +218,7 @@ export class Guard {
     this.envelope = envelope;
     this.mandateRef_ = envelope.mandate_ref as string;
     this.policyRef = policyBoundRef(envelope);
+    this.authorityRef_ = envelope.issuer !== undefined ? authorityRef(envelope.issuer, envelope.delegatee) : null;
   }
 
   /** Return a decision receipt. Never raises; hostile input -> DENY. */
@@ -300,6 +304,7 @@ export class Guard {
       ledger_head: this.ledger.head(),
       issued_at: iso(now),
     };
+    if (this.authorityRef_ !== null) r.authority_ref = this.authorityRef_;
     r.receipt_ref = ref(r);
     return r;
   }
