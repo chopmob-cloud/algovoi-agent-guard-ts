@@ -90,6 +90,34 @@ export function intentRef(i: unknown): string {
   return ref(i);
 }
 
+/**
+ * Render an integer minor-unit amount as a decimal string at `decimals` places.
+ *
+ * Display helper for the human signer: `approvalText` still carries the exact
+ * integer (minor units) for v1 compatibility. Pass the trusted decimal scale
+ * for the selected asset (e.g. 9 for ATTO, 6 for USDC) and show the result
+ * beside the exact signed text before approving.
+ */
+export function formatAmount(amount: number | bigint, decimals: number): string {
+  let value: bigint;
+  if (typeof amount === "bigint") {
+    if (amount < 0n)
+      throw new IntentError("amount must be a non-negative integer (minor units)");
+    value = amount;
+  } else if (typeof amount === "number" && Number.isSafeInteger(amount) && amount >= 0) {
+    value = BigInt(amount);
+  } else {
+    throw new IntentError("amount must be a non-negative safe integer or bigint (minor units)");
+  }
+  if (typeof decimals !== "number" || !Number.isInteger(decimals) || decimals < 0 || decimals > 18)
+    throw new IntentError("decimals must be an integer between 0 and 18");
+  if (decimals === 0) return value.toString();
+  const scale = 10n ** BigInt(decimals);
+  const whole = value / scale;
+  const frac = (value % scale).toString().padStart(decimals, "0");
+  return `${whole}.${frac}`;
+}
+
 /** The exact string shown to the human and covered by the countersign. */
 export function approvalText(guardrailRef: string, intent: Intent, expiresAt: string): string {
   const expiresStr = displayUtc(parse(expiresAt));

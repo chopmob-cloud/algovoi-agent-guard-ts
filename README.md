@@ -36,7 +36,7 @@ npm install algovoi-agent-guard      # deps: @noble/curves, @noble/hashes (pure 
 ```js
 import {
   issueMandate, makeIntent, approve, Guard, policyBoundRef,
-  guardrailRef, ref, Ledger, verifyDecision,
+  guardrailRef, ref, Ledger, verifyDecision, formatAmount,
 } from "algovoi-agent-guard";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -59,6 +59,10 @@ const intent = makeIntent({
   payee: "merchant-a", amount: 400, asset: "USDC", at: now,
 });
 const countersign = approve(allowRef, intent, humanPriv, "2026-11-24T04:00:00Z");
+
+// The human signer sees the exact countersign text beside the same integer at the asset scale.
+console.log(countersign.approval_text);                        // Approve #sha256:...: pay 400 USDC to merchant-a (expires 2026-11-24 04:00 UTC)
+console.log(`human amount -> ${formatAmount(intent.amount, 6)} USDC`); // human amount -> 0.000400 USDC
 
 // 3. The guard decides fail-closed and commits only an ALLOW.
 const dir = mkdtempSync(join(tmpdir(), "guard-"));
@@ -129,13 +133,13 @@ the same expected hashes.
 ## Tests
 
 ```bash
-npm test                 # build + node --test (69 tests)
+npm test                 # build + node --test (75 tests)
 node tools/bench.mjs     # measured benchmarks -> bench.json
 ```
 
-69 tests: 11 frozen-vector conformance, 8 cross-language interop, 22 guard
-enforcement / tamper / JCS-edge / BigInt matrix, 23 authority identity, and 5
-T6/T7 semantics tests. The Python↔TS interop is additionally verified in reverse
+75 tests: 11 frozen-vector conformance, 8 cross-language interop, 22 guard
+enforcement / tamper / JCS-edge / BigInt matrix, 23 authority identity, 5
+T6/T7 semantics tests, and 6 minor-unit display tests. The Python↔TS interop is additionally verified in reverse
 by the Python reference (8 checks).
 
 ## Fault tolerance & error correction
@@ -184,7 +188,10 @@ and a comparison chart in [`docs/evidence/EVIDENCE.md`](docs/evidence/EVIDENCE.m
   budget period bucket is taken from the guard's own decision clock (`issued_at`), not
   from the intent's `at` field, so a caller cannot move a charge into a fresh period
   by shifting its timestamp.
-- **Amounts** are integers in minor units. `BigInt` is accepted up to
+- **Amounts** are integers in minor units. `formatAmount(amount, decimals)` renders
+  the same integer at a trusted asset scale (0 to 18 decimals, e.g. 9 for ATTO, 6 for
+  USDC) beside the exact countersign text; the signed v1 text keeps the integer.
+  `BigInt` is accepted up to
   `Number.MAX_SAFE_INTEGER` (2^53-1); beyond it the ledger refuses fail-closed,
   because JavaScript JSON cannot round-trip a larger integer exactly. The Python
   reference has arbitrary-precision integers; this is a language limitation of the
