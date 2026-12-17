@@ -16,7 +16,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepare": "npm run build",
-    "test": "npm run build && node --test test/conformance.test.mjs test/interop.test.mjs test/guard.test.mjs test/authority_identity.test.mjs test/t6_t7_semantics.test.mjs",
+    "test": "npm run build && node --test test/conformance.test.mjs test/interop.test.mjs test/guard.test.mjs test/authority_identity.test.mjs test/t6_t7_semantics.test.mjs test/intent_display.test.mjs",
     "conformance": "npm run build && node --test test/conformance.test.mjs",
     "interop": "npm run build && node --test test/interop.test.mjs",
     "bench": "npm run build && node tools/bench.mjs"
