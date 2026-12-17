@@ -191,7 +191,8 @@ export class Guard {
   private _now: () => Date;
 
   constructor(envelope: Envelope, ledger: Ledger, agentRef: string, nowFn?: () => Date) {
-    const [ok, reasons] = mandate.verifyMandate(envelope);
+    this._now = nowFn ?? (() => new Date());
+    const [ok, reasons] = mandate.verifyMandate(envelope, this._now());
     if (!ok) throw new GuardError(`mandate invalid at construction: ${JSON.stringify(reasons)}`);
     if (typeof agentRef !== "string" || !REF_RE.test(agentRef))
       throw new GuardError("agent_ref must be a sha256: 64-hex reference");
@@ -199,10 +200,9 @@ export class Guard {
     this.humanPub = envelope.human_pub as string; // PINNED: never read from input
     this.mandateRef_ = envelope.mandate_ref as string;
     this.policyRef = policyBoundRef(envelope);
-    this.authorityRef_ = envelope.issuer !== undefined ? authorityRef(envelope.issuer, envelope.delegatee) : null;
+    this.authorityRef_ = "issuer" in envelope ? authorityRef(envelope.issuer, envelope.delegatee) : null;
     this.agentRef = agentRef;
     this.ledger = ledger;
-    this._now = nowFn ?? (() => new Date());
   }
 
   setEnvelope(envelope: Envelope): void {
@@ -212,13 +212,20 @@ export class Guard {
       envelope.payer !== this.envelope.payer
     )
       throw new GuardError("envelope swap refused: different human key or payer");
-    const [ok, reasons] = mandate.verifyMandate(envelope);
-    if (!ok && !reasons.some((r) => r.includes("revoked")))
+    const [ok, reasons] = mandate.verifyMandate(envelope, this._now());
+    if (
+      !ok &&
+      !(
+        reasons.length > 0 &&
+        reasons.some((r) => r.startsWith("revoked:")) &&
+        reasons.every((r) => r.startsWith("revoked:") || r.startsWith("expired:"))
+      )
+    )
       throw new GuardError(`envelope invalid: ${JSON.stringify(reasons)}`);
     this.envelope = envelope;
     this.mandateRef_ = envelope.mandate_ref as string;
     this.policyRef = policyBoundRef(envelope);
-    this.authorityRef_ = envelope.issuer !== undefined ? authorityRef(envelope.issuer, envelope.delegatee) : null;
+    this.authorityRef_ = "issuer" in envelope ? authorityRef(envelope.issuer, envelope.delegatee) : null;
   }
 
   /** Return a decision receipt. Never raises; hostile input -> DENY. */

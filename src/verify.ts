@@ -57,15 +57,23 @@ export function verifyDecision(
       reasons.push(`ref: cannot recompute decision refs: ${exc.message}`);
     else throw exc;
   }
-  if ("authority_ref" in r) {
+  const hasIssuer = "issuer" in envelope;
+  const hasDelegatee = "delegatee" in envelope;
+  const hasIdentity = hasIssuer || hasDelegatee;
+  if (hasIssuer !== hasDelegatee) {
+    reasons.push("ref: issuer and delegatee must be supplied together or not at all");
+  } else if (hasIdentity) {
     try {
-      if (r.authority_ref !== authorityRef(envelope.issuer, envelope.delegatee))
+      const expectedAuth = authorityRef(envelope.issuer, envelope.delegatee);
+      if (r.authority_ref !== expectedAuth)
         reasons.push("ref: authority_ref does not recompute from the envelope");
     } catch (exc) {
-      if (exc instanceof MandateError)
+      if (exc instanceof MandateError || exc instanceof JcsError)
         reasons.push(`ref: cannot recompute authority_ref: ${exc.message}`);
       else throw exc;
     }
+  } else if ("authority_ref" in r) {
+    reasons.push("ref: authority_ref does not recompute from the envelope");
   }
   let entries: Entry[] = [];
   if (ledgerSnapshot !== null && ledgerSnapshot !== undefined) {
@@ -86,7 +94,8 @@ export function verifyDecision(
       r.verdict === "ALLOW" && ledgerSnapshot !== null && ledgerSnapshot !== undefined,
     );
   } catch (exc) {
-    return [false, [`recompute: hostile receipt material: ${(exc as Error).message}`]];
+    reasons.push(`recompute: hostile receipt material: ${(exc as Error).message}`);
+    return [false, reasons];
   }
   if (ev.verdict !== r.verdict)
     reasons.push(`verdict: recomputes as ${ev.verdict}, receipt claims ${r.verdict}`);

@@ -99,6 +99,14 @@ The spend mandate is structurally an OAuth Rich Authorization Request (RFC 9396)
 - **Receipts** - `guardrail_ref = sha256(JCS({agent_ref, mandate_ref,
   policy_bound_ref, verdict}))`; recomputable, not mediator-signed. DENY receipts
   embed the presented countersign.
+- **Authority identity (optional)** - a mandate may carry signed `issuer` and
+  `delegatee` strings. `authority_ref = sha256(JCS({type: "algovoi_authority",
+  version: "1", issuer, delegatee}))` is carried on decision and settlement
+  receipts, stays stable across revocation, and is distinct for distinct pairs,
+  including mandates that share identical policy terms. Envelopes without these
+  fields are unchanged, carry no `authority_ref`, and leave identity UNKNOWN
+  rather than inferred. Verifiers require the matching `authority_ref` when the
+  envelope declares an identity and reject receipts that omit or alter it.
 - **Ledger** - single-writer hash chain, full-history rewrite + atomic rename.
 - **Keys** - Ed25519 via `@noble/curves` (raw 32-byte keys, 64-byte signatures),
   matching the Python `cryptography` model byte-for-byte.
@@ -121,13 +129,14 @@ the same expected hashes.
 ## Tests
 
 ```bash
-npm test                 # build + node --test (41 tests)
+npm test                 # build + node --test (69 tests)
 node tools/bench.mjs     # measured benchmarks -> bench.json
 ```
 
-41 tests: 11 frozen-vector conformance, 8 cross-language interop, 22 guard
-enforcement / tamper / JCS-edge / BigInt matrix. The Python↔TS interop is
-additionally verified in reverse by the Python reference (8 checks).
+69 tests: 11 frozen-vector conformance, 8 cross-language interop, 22 guard
+enforcement / tamper / JCS-edge / BigInt matrix, 23 authority identity, and 5
+T6/T7 semantics tests. The Python↔TS interop is additionally verified in reverse
+by the Python reference (8 checks).
 
 ## Fault tolerance & error correction
 
@@ -139,7 +148,9 @@ additionally verified in reverse by the Python reference (8 checks).
   refusal itself verifies offline just like an ALLOW.
 - **Fail-closed ledger fault** - if the atomic append fails, the decision is a
   final DENY (`ledger: …`); the pure policy is *not* re-run, so a failed commit can
-  never surface as an uncommitted ALLOW.
+  never surface as an uncommitted ALLOW. This runtime-fault DENY is distinct from a
+  recomputable policy refusal, and the offline verifier refuses to certify a DENY
+  it cannot recompute from its snapshot.
 - **Crash-safe commit** - the ledger writes a temp file, `fsync`s, then renames;
   the prior chain stays intact and the lock is released on failure.
 - **Tamper detection** - rewriting any entry breaks `verifyChain` and the dependent

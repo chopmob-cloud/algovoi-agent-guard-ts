@@ -139,13 +139,25 @@ export function verifyMandate(m: unknown, now?: Date): [boolean, string[]] {
   if (missing.length) return [false, [`schema: missing fields ${JSON.stringify(missing)}`]];
   if (env.type !== ENVELOPE_TYPE || env.version !== ENVELOPE_VERSION)
     reasons.push("schema: wrong type/version");
+  const hasIssuer = "issuer" in env;
+  const hasDelegatee = "delegatee" in env;
+  if (hasIssuer !== hasDelegatee)
+    reasons.push("schema: issuer and delegatee must be supplied together or not at all");
+  else if (hasIssuer && (
+    typeof env.issuer !== "string" || !env.issuer ||
+    typeof env.delegatee !== "string" || !env.delegatee
+  ))
+    reasons.push("schema: issuer and delegatee must be non-empty strings");
   let expectedRef: string;
   try {
     expectedRef = mandateRef(
       env.payer as string, env.cap as string, env.period as string, env.revocation_state as string,
     );
   } catch (exc) {
-    if (exc instanceof L1Error) return [false, [`l1: ${exc.message}`]];
+    if (exc instanceof L1Error) {
+      reasons.push(`l1: ${exc.message}`);
+      return [false, reasons];
+    }
     throw exc;
   }
   if (env.mandate_ref !== expectedRef)
