@@ -1,6 +1,6 @@
 {
   "name": "algovoi-agent-guard",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "The budget your agent can't raise: human-signed spend mandates with offline-verifiable receipts (TypeScript port, byte-conformant with the frozen L1 vectors)",
   "type": "module",
   "license": "Apache-2.0",
